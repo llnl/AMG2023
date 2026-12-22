@@ -327,20 +327,20 @@ main( hypre_int argc,
          hypre_printf("\n");
          hypre_printf("Usage: %s [<options>]\n", argv[0]);
          hypre_printf("\n");
-         hypre_printf("  -problem <ID>: problem ID\n");
-         hypre_printf("     1 = 27-point diffusion problem with AMG-GMRES(100) (default)\n");
-         hypre_printf("     2 = 7-point Laplace problem with AMG-PCG\n");
+         hypre_printf("  -problem <ID>    : problem ID\n");
+         hypre_printf("                     1 = 27-point diffusion problem with AMG-GMRES(100) (default)\n");
+         hypre_printf("                     2 = 7-point Laplace problem with AMG-PCG\n");
          hypre_printf("\n");
          hypre_printf("  -n <nx> <ny> <nz>: problem size per MPI process (default: nx=ny=nz=10)\n");
          hypre_printf("\n");
          hypre_printf("  -P <px> <py> <pz>: processor topology (default: px=num_procs, py=pz=1)\n");
          hypre_printf("\n");
-         hypre_printf("  -print: prints the system\n");
-         hypre_printf("  -printstats: prints preconditioning and convergence stats\n");
-         hypre_printf("  -printallstats: prints preconditioning and convergence stats\n");
-         hypre_printf("                  including residual norms for each iteration\n");
-         hypre_printf("  -dev_pool_size: size of GPU device memory pool (in GiB)\n");
-         hypre_printf("  -um_pool_size: size of GPU UVM memory pool (in GiB)\n");
+         hypre_printf("  -print           : prints the system\n");
+         hypre_printf("  -printstats      : prints preconditioning and convergence stats\n");
+         hypre_printf("  -printallstats   : prints preconditioning and convergence stats\n");
+         hypre_printf("                     including residual norms for each iteration\n");
+         hypre_printf("  -dev_pool_size   : size of GPU device memory pool (in GiB)\n");
+         hypre_printf("  -um_pool_size    : size of GPU UVM memory pool (in GiB)\n");
          hypre_printf("\n");
       }
 #ifdef USE_CALIPER
