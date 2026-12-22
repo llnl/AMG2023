@@ -221,7 +221,7 @@ main( hypre_int argc,
    print_usage = 0;
    arg_index = 1;
 
-   while ( (arg_index < argc) && (!print_usage) )
+   while (arg_index < argc && !print_usage)
    {
       if ( strcmp(argv[arg_index], "-help") == 0 )
       {
@@ -320,27 +320,35 @@ main( hypre_int argc,
     * Print usage info
     *-----------------------------------------------------------*/
 
-   if ( (print_usage) && (myid == 0) )
+   if (print_usage)
    {
-      hypre_printf("\n");
-      hypre_printf("Usage: %s [<options>]\n", argv[0]);
-      hypre_printf("\n");
-      hypre_printf("  -problem <ID>: problem ID\n");
-      hypre_printf("       1 = solves 1 problem with AMG-PCG (default) \n");
-      hypre_printf("       2 = solves 1 problem AMG-GMRES(100)\n");
-      hypre_printf("\n");
-      hypre_printf("  -n <nx> <ny> <nz>: problem size per MPI process (default: nx=ny=nz=10)\n");
-      hypre_printf("\n");
-      hypre_printf("  -P <px> <py> <pz>: processor topology (default: px=py=pz=1)\n");
-      hypre_printf("\n");
-      hypre_printf("  -print       : prints the system\n");
-      hypre_printf("  -printstats  : prints preconditioning and convergence stats\n");
-      hypre_printf("  -printallstats  : prints preconditioning and convergence stats\n");
-      hypre_printf("                    including residual norms for each iteration\n");
-      hypre_printf("  -dev_pool_size : size of GPU device memory pool (in GB)\n");
-      hypre_printf("  -um_pool_size : size of GPU UVM memory pool (in GB)\n");
-      hypre_printf("\n");
-      exit(1);
+      if (myid == 0)
+      {
+         hypre_printf("\n");
+         hypre_printf("Usage: %s [<options>]\n", argv[0]);
+         hypre_printf("\n");
+         hypre_printf("  -problem <ID>: problem ID\n");
+         hypre_printf("     1 = 27-point diffusion problem with AMG-GMRES(100) (default)\n");
+         hypre_printf("     2 = 7-point Laplace problem with AMG-PCG\n");
+         hypre_printf("\n");
+         hypre_printf("  -n <nx> <ny> <nz>: problem size per MPI process (default: nx=ny=nz=10)\n");
+         hypre_printf("\n");
+         hypre_printf("  -P <px> <py> <pz>: processor topology (default: px=num_procs, py=pz=1)\n");
+         hypre_printf("\n");
+         hypre_printf("  -print: prints the system\n");
+         hypre_printf("  -printstats: prints preconditioning and convergence stats\n");
+         hypre_printf("  -printallstats: prints preconditioning and convergence stats\n");
+         hypre_printf("                  including residual norms for each iteration\n");
+         hypre_printf("  -dev_pool_size: size of GPU device memory pool (in GiB)\n");
+         hypre_printf("  -um_pool_size: size of GPU UVM memory pool (in GiB)\n");
+         hypre_printf("\n");
+      }
+#ifdef USE_CALIPER
+      CALI_MARK_END("main");
+      adiak_fini();
+#endif
+      hypre_MPI_Finalize();
+      return (0);
    }
 
    /*-----------------------------------------------------------
@@ -540,7 +548,7 @@ main( hypre_int argc,
     *-----------------------------------------------------------*/
 
 
-   if (problem_id == 2 )
+   if (problem_id == 2)
    {
 #ifdef USE_CALIPER
       adiak_namevalue("Problem", adiak_general, NULL, "%d", 2);
@@ -563,7 +571,11 @@ main( hypre_int argc,
       HYPRE_PCGSetRecomputeResidual(pcg_solver, 1);
 
       /* use BoomerAMG as preconditioner */
-      if (myid == 0 && print_stats) { hypre_printf("Solver: AMG-PCG\n"); }
+      if (myid == 0 && print_stats)
+      {
+         hypre_printf("Solver: AMG-PCG\n");
+      }
+
       HYPRE_BoomerAMGCreate(&pcg_precond);
       HYPRE_BoomerAMGSetTol(pcg_precond, pc_tol);
       /*HYPRE_BoomerAMGSetCoarsenType(pcg_precond, coarsen_type);*/
@@ -572,7 +584,10 @@ main( hypre_int argc,
       HYPRE_BoomerAMGSetPrintLevel(pcg_precond, poutdat);
       HYPRE_BoomerAMGSetMaxIter(pcg_precond, 1);
       HYPRE_BoomerAMGSetNumSweeps(pcg_precond, num_sweeps);
-      if (relax_type > -1) { HYPRE_BoomerAMGSetRelaxType(pcg_precond, relax_type); }
+      if (relax_type > -1)
+      {
+         HYPRE_BoomerAMGSetRelaxType(pcg_precond, relax_type);
+      }
       HYPRE_BoomerAMGSetDebugFlag(pcg_precond, debug_flag);
       HYPRE_BoomerAMGSetAggNumLevels(pcg_precond, agg_num_levels);
       HYPRE_BoomerAMGSetAggInterpType(pcg_precond, agg_interp_type);
@@ -587,7 +602,7 @@ main( hypre_int argc,
                           pcg_precond);
 
       HYPRE_PCGGetPrecond(pcg_solver, &pcg_precond_gotten);
-      if (pcg_precond_gotten !=  pcg_precond)
+      if (pcg_precond_gotten != pcg_precond)
       {
          hypre_printf("HYPRE_ParCSRPCGGetPrecond got bad precond\n");
          return (-1);
@@ -621,7 +636,7 @@ main( hypre_int argc,
 
       if (myid == 0)
       {
-         hypre_printf ("\nFOM_Setup: nnz_AP / Setup Phase Time: %e\n\n", FOM1);
+         hypre_printf("\nFOM_Setup: nnz_AP / Setup Phase Time: %e\n\n", FOM1);
       }
 
       time_index = hypre_InitializeTiming("PCG Solve");
@@ -653,7 +668,7 @@ main( hypre_int argc,
       HYPRE_ParCSRPCGDestroy(pcg_solver);
 
       FOM2 = cum_nnz_AP / wall_time;
-      total_time += 3*wall_time;
+      total_time += 3 * wall_time;
 
       if (myid == 0)
       {
@@ -661,13 +676,14 @@ main( hypre_int argc,
          hypre_printf("Iterations = %d\n", num_iterations);
          hypre_printf("Final Relative Residual Norm = %e\n", final_res_norm);
          hypre_printf("\n");
-         hypre_printf ("\nFOM_Solve: nnz_AP * iterations / Solve Phase Time: %e\n\n", FOM2);
-         FOM1 = cum_nnz_AP/total_time;
+         hypre_printf("\nFOM_Solve: nnz_AP / Solve Phase Time: %e\n\n", FOM2);
+         FOM1 = cum_nnz_AP / total_time;
 #ifdef USE_CALIPER
          adiak_namevalue("Solve-FOM", adiak_general, NULL, "%f", FOM2);
          adiak_namevalue("Final-FOM", adiak_general, NULL, "%f", FOM1);
 #endif
-         hypre_printf ("\n\nFigure of Merit (FOM): nnz_AP / (Setup Phase Time + 3 * Solve Phase Time) %e\n\n", FOM1);
+         hypre_printf("\n\nFigure of Merit (FOM): nnz_AP / (Setup Phase Time + 3 * Solve Phase Time) %e\n\n",
+                      FOM1);
       }
 
 #ifdef USE_CALIPER
@@ -703,7 +719,10 @@ main( hypre_int argc,
       HYPRE_GMRESSetRelChange(pcg_solver, rel_change);
 
       /* use BoomerAMG as preconditioner */
-      if (myid == 0 && print_stats) { hypre_printf("Solver: AMG-GMRES\n"); }
+      if (myid == 0 && print_stats)
+      {
+         hypre_printf("Solver: AMG-GMRES\n");
+      }
 
       HYPRE_BoomerAMGCreate(&pcg_precond);
       HYPRE_BoomerAMGSetTol(pcg_precond, pc_tol);
@@ -713,7 +732,10 @@ main( hypre_int argc,
       HYPRE_BoomerAMGSetPrintLevel(pcg_precond, poutdat);
       HYPRE_BoomerAMGSetMaxIter(pcg_precond, 1);
       HYPRE_BoomerAMGSetNumSweeps(pcg_precond, num_sweeps);
-      if (relax_type > -1) { HYPRE_BoomerAMGSetRelaxType(pcg_precond, relax_type); }
+      if (relax_type > -1)
+      {
+         HYPRE_BoomerAMGSetRelaxType(pcg_precond, relax_type);
+      }
       HYPRE_BoomerAMGSetDebugFlag(pcg_precond, debug_flag);
       HYPRE_BoomerAMGSetRAP2(pcg_precond, rap2);
       HYPRE_BoomerAMGSetKeepTranspose(pcg_precond, keepTranspose);
@@ -735,7 +757,7 @@ main( hypre_int argc,
       {
          hypre_printf("HYPRE_GMRESGetPrecond got good precond\n");
       }
-      HYPRE_GMRESSetup (pcg_solver, (HYPRE_Matrix)parcsr_A, (HYPRE_Vector)b, (HYPRE_Vector)x);
+      HYPRE_GMRESSetup(pcg_solver, (HYPRE_Matrix)parcsr_A, (HYPRE_Vector)b, (HYPRE_Vector)x);
 
       hypre_MPI_Barrier(comm);
       hypre_EndTiming(time_index);
@@ -754,7 +776,7 @@ main( hypre_int argc,
 
       if (myid == 0)
       {
-         hypre_printf ("\nFOM_Setup: nnz_AP / Setup Phase Time: %e\n\n", FOM1);
+         hypre_printf("\nFOM_Setup: nnz_AP / Setup Phase Time: %e\n\n", FOM1);
       }
 
 #ifdef USE_CALIPER
@@ -767,7 +789,7 @@ main( hypre_int argc,
 #endif
       hypre_BeginTiming(time_index);
 
-      HYPRE_GMRESSolve (pcg_solver, (HYPRE_Matrix)parcsr_A, (HYPRE_Vector)b, (HYPRE_Vector)x);
+      HYPRE_GMRESSolve(pcg_solver, (HYPRE_Matrix)parcsr_A, (HYPRE_Vector)b, (HYPRE_Vector)x);
 
       hypre_MPI_Barrier(comm);
       hypre_EndTiming(time_index);
@@ -794,13 +816,14 @@ main( hypre_int argc,
          hypre_printf("Iterations = %d\n", num_iterations);
          hypre_printf("Final Relative Residual Norm = %e\n", final_res_norm);
          hypre_printf("\n");
-         hypre_printf ("\nFOM_Solve: nnz_AP / Solve Phase Time: %e\n\n", FOM2);
+         hypre_printf("\nFOM_Solve: nnz_AP / Solve Phase Time: %e\n\n", FOM2);
          FOM1 = cum_nnz_AP / total_time;
 #ifdef USE_CALIPER
          adiak_namevalue("Solve-FOM", adiak_general, NULL, "%f", FOM2);
          adiak_namevalue("Final-FOM", adiak_general, NULL, "%f", FOM1);
 #endif
-         hypre_printf ("\n\nFigure of Merit (FOM): nnz_AP / (Setup Phase Time + Solve Phase Time) %e\n\n", FOM1);
+         hypre_printf("\n\nFigure of Merit (FOM): nnz_AP / (Setup Phase Time + Solve Phase Time) %e\n\n",
+                      FOM1);
       }
 #ifdef USE_CALIPER
       CALI_MARK_END("Problem");
@@ -821,7 +844,8 @@ main( hypre_int argc,
 #endif
 #else
       size_t device_hwm = umpire_allocator_get_high_watermark(&dev_allocator);
-      printf("UMPIRE Device Pool size %lu bytes, high water mark %lu bytes\n", umpire_dev_pool_size, device_hwm);
+      printf("UMPIRE Device Pool size %lu bytes, high water mark %lu bytes\n", umpire_dev_pool_size,
+             device_hwm);
 #ifdef USE_CALIPER
       HYPRE_Real device_pool_size = umpire_dev_pool_size / (1024 * 1024 * 1024);
       adiak_namevalue("umpire_device_pool_size", adiak_general, NULL, "%f", device_pool_size);
@@ -876,7 +900,7 @@ main( hypre_int argc,
  *----------------------------------------------------------------------*/
 
 HYPRE_Int
-BuildIJLaplacian27pt( HYPRE_Int             argc,
+BuildIJLaplacian27pt( HYPRE_Int            argc,
                       char                *argv[],
                       HYPRE_BigInt        *system_size_ptr,
                       HYPRE_IJMatrix      *ij_A_ptr,
@@ -928,7 +952,7 @@ BuildIJLaplacian27pt( HYPRE_Int             argc,
    ny = 10;
    nz = 10;
 
-   P  = num_procs;;
+   P  = num_procs;
    Q  = 1;
    R  = 1;
 
@@ -958,12 +982,12 @@ BuildIJLaplacian27pt( HYPRE_Int             argc,
       }
    }
 #ifdef USE_CALIPER
-    adiak_namevalue("Size-x", adiak_general, NULL, "%d", nx);
-    adiak_namevalue("Size-y", adiak_general, NULL, "%d", ny);
-    adiak_namevalue("Size-z", adiak_general, NULL, "%d", nz);
-    adiak_namevalue("Px", adiak_general, NULL, "%d", P);
-    adiak_namevalue("Py", adiak_general, NULL, "%d", Q);
-    adiak_namevalue("Pz", adiak_general, NULL, "%d", R);
+   adiak_namevalue("Size-x", adiak_general, NULL, "%d", nx);
+   adiak_namevalue("Size-y", adiak_general, NULL, "%d", ny);
+   adiak_namevalue("Size-z", adiak_general, NULL, "%d", nz);
+   adiak_namevalue("Px", adiak_general, NULL, "%d", P);
+   adiak_namevalue("Py", adiak_general, NULL, "%d", Q);
+   adiak_namevalue("Pz", adiak_general, NULL, "%d", R);
 #endif
 
    /*-----------------------------------------------------------
@@ -985,7 +1009,6 @@ BuildIJLaplacian27pt( HYPRE_Int             argc,
    nz_global = (HYPRE_BigInt) R * nz;
    global_size = nx_global * ny_global * nz_global;
    if (myid == 0)
-
    {
       hypre_printf("  Laplacian_27pt:\n");
       hypre_printf("    (Nx, Ny, Nz) = (%b, %b, %b)\n", nx_global, ny_global, nz_global);
@@ -3081,4 +3104,3 @@ BuildIJLaplacian7pt( HYPRE_Int            argc,
 
    return (0);
 }
-
